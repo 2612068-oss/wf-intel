@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Women's Football Intel — Squad Gap Analysis</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080d;--s1:#111118;--s2:#17171f;--s3:#1e1e28;--s4:#252530;
+  --b1:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);--b3:rgba(255,255,255,0.22);
+  --txt:rgba(255,255,255,0.9);--txt2:rgba(255,255,255,0.5);--txt3:rgba(255,255,255,0.3);
+  --acc:#7c6dfa;--acc2:#a78bfa;--acc3:rgba(124,109,250,0.15);
+  --red:#ef4444;--redbg:rgba(239,68,68,0.12);--redbr:rgba(239,68,68,0.28);
+  --amb:#f59e0b;--ambbg:rgba(245,158,11,0.12);--ambbr:rgba(245,158,11,0.28);
+  --grn:#22c55e;--grnbg:rgba(34,197,94,0.1);--grnbr:rgba(34,197,94,0.22);
+  --font-d:'Syne',sans-serif;--font-m:'DM Mono',monospace;
+}
+body{font-family:var(--font-m);background:var(--bg);color:var(--txt);font-size:13px;min-height:100vh;overflow-x:hidden}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--b1);background:var(--s1);position:sticky;top:0;z-index:10}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-mark{width:30px;height:30px;background:var(--acc);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:800;font-size:13px;color:#fff}
+.hdr-txt{font-family:var(--font-d);font-weight:700;font-size:14px;letter-spacing:-.3px}
+.hdr-sub{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.1em;margin-top:1px}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.hdr-btn{padding:5px 12px;border:1px solid var(--b2);border-radius:16px;font-family:var(--font-m);font-size:11px;cursor:pointer;color:var(--txt2);background:transparent;transition:all .15s}
+.hdr-btn:hover{color:var(--txt);border-color:var(--b3)}
+.hdr-btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.hdr-btn.primary:hover{opacity:.85}
+
+.tabs{display:flex;padding:0 18px;border-bottom:1px solid var(--b1);background:var(--s1);overflow-x:auto}
+.tab{padding:10px 16px;font-size:11px;color:var(--txt3);cursor:pointer;border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.06em;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--txt2)}.tab.on{color:var(--acc2);border-bottom-color:var(--acc)}
+
+.layout{display:flex;height:calc(100vh - 101px);min-height:500px}
+
+/* LEFT */
+.left{width:215px;flex-shrink:0;border-right:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden}
+.left-search{padding:9px 11px;border-bottom:1px solid var(--b1)}
+.search-wrap{display:flex;align-items:center;gap:5px;background:var(--s3);border:1px solid var(--b1);border-radius:6px;padding:5px 9px}
+.search-wrap input{background:transparent;border:none;color:var(--txt);font-family:var(--font-m);font-size:11px;outline:none;width:100%}
+.search-wrap input::placeholder{color:var(--txt3)}
+.left-scroll{overflow-y:auto;flex:1}
+
+.league-block{margin-bottom:0}
+.league-hdr{padding:7px 12px 5px;font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3);background:var(--s2);border-bottom:1px solid var(--b1);cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1}
+.league-arrow{font-size:9px;transition:transform .2s}
+.league-block.collapsed .league-arrow{transform:rotate(-90deg)}
+.league-block.collapsed .team-list-inner{display:none}
+.team-item{padding:6px 12px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .12s;border-left:2px solid transparent;font-size:11px;color:var(--txt2)}
+.team-item:hover{background:var(--s2);color:var(--txt)}
+.team-item.on{background:var(--acc3);border-left-color:var(--acc);color:var(--txt)}
+.team-badge{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.team-badge.urgent{background:var(--red)}.team-badge.soon{background:var(--amb)}.team-badge.ok{background:var(--grn)}.team-badge.empty{background:var(--txt3)}
+.team-cnt{margin-left:auto;font-size:9px;color:var(--txt3)}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--txt3);text-align:center;padding:40px}
+.empty-icon{font-size:32px;opacity:.2}
+.empty-title{font-family:var(--font-d);font-weight:700;font-size:16px;color:var(--txt2)}
+.empty-sub{font-size:12px;max-width:240px;line-height:1.6}
+
+.team-hdr{padding:14px 18px;border-bottom:1px solid var(--b1);background:var(--s1);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}
+.team-title{font-family:var(--font-d);font-weight:800;font-size:18px;letter-spacing:-.4px}
+.team-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.meta-chip{font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid var(--b2);color:var(--txt3)}
+.act-btn{padding:5px 12px;border:1px solid var(--b2);border-radius:6px;font-family:var(--font-m);font-size:11px;cursor:pointer;color:var(--txt2);background:transparent;transition:all .15s}
+.act-btn:hover{color:var(--txt);border-color:var(--b3)}
+.act-btn.accent{background:var(--acc);border-color:var(--acc);color:#fff}
+.act-btn.accent:hover{opacity:.85}
+
+.stat-row{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--b1);flex-wrap:wrap}
+.s-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:16px;font-size:11px;border:1px solid var(--b1);background:var(--s2)}
+.s-pill-num{font-family:var(--font-d);font-weight:700;font-size:14px}
+.s-pill.red{border-color:var(--redbr);background:var(--redbg)}.s-pill.red .s-pill-num{color:var(--red)}
+.s-pill.amb{border-color:var(--ambbr);background:var(--ambbg)}.s-pill.amb .s-pill-num{color:var(--amb)}
+.s-pill.grn{border-color:var(--grnbr);background:var(--grnbg)}.s-pill.grn .s-pill-num{color:var(--grn)}
+.s-pill.acc{border-color:rgba(124,109,250,.3);background:var(--acc3)}.s-pill.acc .s-pill-num{color:var(--acc2)}
+
+.gap-section{padding:12px 18px;border-bottom:1px solid var(--b1)}
+.section-title{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3);margin-bottom:8px}
+.gap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gap-card{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:9px 11px}
+.gap-card.gap-hot{border-color:var(--redbr);background:var(--redbg)}
+.gap-card.gap-watch{border-color:var(--ambbr);background:var(--ambbg)}
+.gap-card.gap-ok{border-color:var(--grnbr);background:var(--grnbg)}
+.gap-pos{font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.gap-card.gap-hot .gap-pos{color:var(--red)}.gap-card.gap-watch .gap-pos{color:var(--amb)}.gap-card.gap-ok .gap-pos{color:var(--grn)}.gap-card:not(.gap-hot):not(.gap-watch):not(.gap-ok) .gap-pos{color:var(--txt3)}
+.gap-nums{font-family:var(--font-d);font-weight:700;font-size:17px}
+.gap-card.gap-hot .gap-nums{color:var(--red)}.gap-card.gap-watch .gap-nums{color:var(--amb)}.gap-card.gap-ok .gap-nums{color:var(--grn)}.gap-card:not(.gap-hot):not(.gap-watch):not(.gap-ok) .gap-nums{color:var(--txt2)}
+.gap-sub{font-size:9px;color:var(--txt3);margin-top:2px}
+.gap-label{font-size:9px;margin-top:3px;font-weight:500}
+.gap-card.gap-hot .gap-label{color:var(--red)}.gap-card.gap-watch .gap-label{color:var(--amb)}.gap-card.gap-ok .gap-label{color:var(--grn)}
+
+.squad-section{padding:12px 18px}
+.squad-group{margin-bottom:16px}
+.squad-group-hdr{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--b1)}
+.squad-group-title{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3)}
+.squad-group-cnt{font-size:9px;color:var(--txt3)}
+.pos-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pos-dot.FW,.pos-dot.ST,.pos-dot.RW,.pos-dot.LW,.pos-dot.SS{background:#ef4444}
+.pos-dot.MF,.pos-dot.CAM,.pos-dot.CM,.pos-dot.CDM,.pos-dot.RM,.pos-dot.LM{background:#3b82f6}
+.pos-dot.DF,.pos-dot.CB,.pos-dot.RB,.pos-dot.LB,.pos-dot.RWB,.pos-dot.LWB{background:#22c55e}
+.pos-dot.GK{background:#f59e0b}
+
+.player-row{display:flex;align-items:center;gap:8px;padding:8px 8px;border-radius:7px;cursor:pointer;transition:background .12s;border:1px solid transparent}
+.player-row:hover{background:var(--s2);border-color:var(--b1)}
+.player-row.selected{background:var(--acc3);border-color:rgba(124,109,250,.3)}
+.p-avatar{width:30px;height:30px;border-radius:50%;background:var(--s3);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--acc2);flex-shrink:0}
+.p-info{flex:1;min-width:0}
+.p-name{font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-detail{font-size:10px;color:var(--txt3);margin-top:1px}
+.p-nat{font-size:10px;color:var(--txt2);min-width:50px;flex-shrink:0}
+.pos-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:500;min-width:32px;text-align:center;flex-shrink:0}
+.pos-tag.FW,.pos-tag.ST,.pos-tag.RW,.pos-tag.LW,.pos-tag.SS{background:rgba(239,68,68,.14);color:#f87171}
+.pos-tag.MF,.pos-tag.CAM,.pos-tag.CM,.pos-tag.CDM,.pos-tag.RM,.pos-tag.LM{background:rgba(59,130,246,.14);color:#60a5fa}
+.pos-tag.DF,.pos-tag.CB,.pos-tag.RB,.pos-tag.LB,.pos-dot.RWB,.pos-tag.RWB,.pos-tag.LWB{background:rgba(34,197,94,.12);color:#4ade80}
+.pos-tag.GK{background:rgba(245,158,11,.12);color:#fbbf24}
+.mv-tag{font-size:10px;color:var(--txt2);min-width:55px;text-align:right;flex-shrink:0}
+.mv-tag.high{color:#4ade80}.mv-tag.mid{color:#fbbf24}.mv-tag.low{color:var(--txt3)}
+.contract-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.contract-tag.urgent{background:var(--redbg);color:#f87171;border:1px solid var(--redbr)}
+.contract-tag.soon{background:var(--ambbg);color:#fbbf24;border:1px solid var(--ambbr)}
+.contract-tag.ok{background:var(--grnbg);color:#4ade80;border:1px solid var(--grnbr)}
+.contract-tag.unknown{background:var(--s3);color:var(--txt3);border:1px solid var(--b1)}
+.inj-tag{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:10px;font-size:9px;background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.2);flex-shrink:0}
+.opp-star{color:var(--acc2);font-size:11px}
+.empty-squad{padding:20px;text-align:center;color:var(--txt3);font-size:12px;background:var(--s2);border-radius:8px;border:1px dashed var(--b2);line-height:1.7}
+
+/* RIGHT PANEL */
+.right{width:268px;flex-shrink:0;border-left:1px solid var(--b1);overflow-y:auto;display:none}
+.right.on{display:block}
+.r-hdr{padding:12px 14px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.r-name{font-family:var(--font-d);font-weight:700;font-size:14px}
+.r-close{width:22px;height:22px;border:1px solid var(--b2);border-radius:5px;background:transparent;color:var(--txt3);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+.r-close:hover{color:var(--txt)}
+.r-body{padding:12px 14px}
+.r-sec{margin-bottom:14px}
+.r-sec-title{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3);margin-bottom:7px}
+.r-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--b1);font-size:11px}
+.r-row:last-child{border-bottom:none}
+.r-key{color:var(--txt3)}.r-val{font-weight:500;text-align:right;font-size:11px}
+.notes-box{width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:7px;padding:8px;color:var(--txt);font-family:var(--font-m);font-size:11px;resize:vertical;min-height:85px;outline:none;line-height:1.5}
+.notes-box:focus{border-color:var(--acc)}
+.save-note-btn{width:100%;padding:7px;background:var(--acc);border:none;border-radius:7px;color:#fff;font-family:var(--font-m);font-size:11px;cursor:pointer;margin-top:6px}
+.save-note-btn:hover{opacity:.85}
+.scouting-link{display:block;padding:7px 10px;background:var(--s3);border:1px solid var(--b2);border-radius:7px;color:var(--acc2);font-size:10px;text-decoration:none;text-align:center;margin-top:5px}
+.scouting-link:hover{background:var(--acc3);border-color:var(--acc)}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.on{display:flex}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:12px;padding:20px;width:480px;max-width:100%;max-height:92vh;overflow-y:auto}
+.modal-sm{width:340px}
+.modal-title{font-family:var(--font-d);font-weight:700;font-size:15px;margin-bottom:16px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl{margin-bottom:10px}
+label.lbl{font-size:10px;color:var(--txt3);display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+input.fi,select.fi,textarea.fi{width:100%;padding:6px 9px;background:var(--s3);border:1px solid var(--b2);border-radius:6px;color:var(--txt);font-family:var(--font-m);font-size:12px;outline:none;transition:border .15s}
+input.fi:focus,select.fi:focus,textarea.fi:focus{border-color:var(--acc)}
+textarea.fi{resize:vertical;min-height:55px;line-height:1.5}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.btn-c{padding:6px 14px;background:var(--s3);border:1px solid var(--b2);border-radius:6px;color:var(--txt2);font-family:var(--font-m);font-size:11px;cursor:pointer}
+.btn-c:hover{color:var(--txt)}
+.btn-s{padding:6px 14px;background:var(--acc);border:none;border-radius:6px;color:#fff;font-family:var(--font-m);font-size:11px;cursor:pointer}
+.btn-s:hover{opacity:.85}
+
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">
+    <div class="hdr-mark">WF</div>
+    <div>
+      <div class="hdr-txt">Women's Football Intel</div>
+      <div class="hdr-sub">Squad Gap Analysis · Agency Edition · 2025-26</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <button class="hdr-btn" onclick="openAddModal()">+ Add Player</button>
+    <button class="hdr-btn primary" onclick="openAddTeamModal()">+ Add Team</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="switchView('squad',this)">Squad View</div>
+  <div class="tab" onclick="switchView('gaps',this)">Gap Analysis</div>
+  <div class="tab" onclick="switchView('asian',this)">Asian Pipeline</div>
+</div>
+
+<div class="layout">
+  <div class="left">
+    <div class="left-search">
+      <div class="search-wrap">
+        <span style="color:var(--txt3);font-size:11px">⌕</span>
+        <input placeholder="Search team..." oninput="searchTeams(this.value)" id="team-search">
+      </div>
+    </div>
+    <div class="left-scroll" id="team-list"></div>
+  </div>
+
+  <div class="main" id="main-area">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">⚽</div>
+      <div class="empty-title">Select a team</div>
+      <div class="empty-sub">Pick any league and team from the left panel to view squad, contracts, and position gaps.</div>
+    </div>
+    <div id="team-content" style="display:none"></div>
+  </div>
+
+  <div class="right" id="right-panel">
+    <div class="r-hdr">
+      <div class="r-name" id="rp-name">–</div>
+      <button class="r-close" onclick="closeRight()">✕</button>
+    </div>
+    <div class="r-body" id="rp-body"></div>
+  </div>
+</div>
+
+<!-- ADD PLAYER MODAL -->
+<div class="modal-bg" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">Add Player</div>
+    <div class="fg">
+      <div class="fl"><label class="lbl">First Name</label><input class="fi" id="af-fn" placeholder="Min-ji"></div>
+      <div class="fl"><label class="lbl">Last Name</label><input class="fi" id="af-ln" placeholder="Kim"></div>
+    </div>
+    <div class="fg">
+      <div class="fl"><label class="lbl">Nationality</label>
+        <select class="fi" id="af-nat">
+          <option value="KOR">🇰🇷 Korean</option><option value="JPN">🇯🇵 Japanese</option>
+          <option value="CHN">🇨🇳 Chinese</option><option value="AUS">🇦🇺 Australian</option>
+          <option value="NZL">🇳🇿 New Zealand</option><option value="PHL">🇵🇭 Filipino</option>
+          <option value="ENG">🏴󠁧󠁢󠁥󠁮󠁧󠁿 English</option><option value="USA">🇺🇸 American</option>
+          <option value="NED">🇳🇱 Dutch</option><option value="GER">🇩🇪 German</option>
+          <option value="SWE">🇸🇪 Swedish</option><option value="NOR">🇳🇴 Norwegian</option>
+          <option value="FRA">🇫🇷 French</option><option value="ESP">🇪🇸 Spanish</option>
+          <option value="ITA">🇮🇹 Italian</option><option value="SCO">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish</option>
+          <option value="DEN">🇩🇰 Danish</option><option value="NGA">🇳🇬 Nigerian</option>
+          <option value="BRA">🇧🇷 Brazilian</option><option value="CAN">🇨🇦 Canadian</option>
+          <option value="OTHER">🌍 Other</option>
+        </select>
+      </div>
+      <div class="fl"><label class="lbl">League</label>
+        <select class="fi" id="af-league" onchange="updateTeamSelect()">
+          <option value="WSL">WSL</option><option value="WSL2">WSL2</option>
+          <option value="Liga F">Liga F</option><option value="Serie A W">Serie A W</option>
+          <option value="Damallsvenskan">Damallsvenskan</option><option value="SWPL">SWPL</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl"><label class="lbl">Club</label><select class="fi" id="af-club"></select></div>
+      <div class="fl"><label class="lbl">Age</label><input class="fi" id="af-age" type="number" min="15" max="45" placeholder="24"></div>
+    </div>
+    <div class="fg">
+      <div class="fl"><label class="lbl">Detailed Position</label>
+        <select class="fi" id="af-pos">
+          <optgroup label="Goalkeeper"><option value="GK">GK – Goalkeeper</option></optgroup>
+          <optgroup label="Defender">
+            <option value="CB">CB – Centre Back</option><option value="RB">RB – Right Back</option>
+            <option value="LB">LB – Left Back</option><option value="RWB">RWB – Right Wing Back</option>
+            <option value="LWB">LWB – Left Wing Back</option>
+          </optgroup>
+          <optgroup label="Midfielder">
+            <option value="CDM">CDM – Defensive Mid</option><option value="CM">CM – Central Mid</option>
+            <option value="CAM">CAM – Attacking Mid</option><option value="RM">RM – Right Mid</option>
+            <option value="LM">LM – Left Mid</option>
+          </optgroup>
+          <optgroup label="Forward">
+            <option value="RW">RW – Right Winger</option><option value="LW">LW – Left Winger</option>
+            <option value="SS">SS – Second Striker</option><option value="ST">ST – Striker</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="fl"><label class="lbl">Market Value (e.g. €500k)</label><input class="fi" id="af-mv" placeholder="€500k"></div>
+    </div>
+    <div class="fl"><label class="lbl">Contract End (YYYY-MM, blank = unknown)</label><input class="fi" id="af-contract" type="month"></div>
+    <div class="fl"><label class="lbl">Injury / Absence (leave blank if none)</label><input class="fi" id="af-inj" placeholder="e.g. ACL – out until May 2026"></div>
+    <div class="fl"><label class="lbl">Soccer Donna / Transfermarkt URL</label><input class="fi" id="af-url" placeholder="https://soccerdonna.de/en/..."></div>
+    <div class="fl"><label class="lbl">Notes</label><textarea class="fi" id="af-notes" placeholder="Scouting notes, approach strategy, contact details..."></textarea></div>
+    <div class="modal-foot">
+      <button class="btn-c" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-s" onclick="savePlayer()">Add Player</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TEAM MODAL -->
+<div class="modal-bg" id="add-team-modal">
+  <div class="modal modal-sm">
+    <div class="modal-title">Add New Team</div>
+    <div class="fl"><label class="lbl">League</label>
+      <select class="fi" id="nt-league">
+        <option value="WSL">WSL</option><option value="WSL2">WSL2</option>
+        <option value="Liga F">Liga F</option><option value="Serie A W">Serie A W</option>
+        <option value="Damallsvenskan">Damallsvenskan</option><option value="SWPL">SWPL</option>
+      </select>
+    </div>
+    <div class="fl"><label class="lbl">Team Name</label><input class="fi" id="nt-name" placeholder="e.g. Tottenham Hotspur W"></div>
+    <div class="modal-foot">
+      <button class="btn-c" onclick="closeTeamModal()">Cancel</button>
+      <button class="btn-s" onclick="saveTeam()">Add Team</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASIAN=['KOR','JPN','CHN','AUS','NZL','PHL','IND','THA','VIE','TWN'];
+const FLAGS={KOR:'🇰🇷',JPN:'🇯🇵',CHN:'🇨🇳',AUS:'🇦🇺',NZL:'🇳🇿',PHL:'🇵🇭',ENG:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',USA:'🇺🇸',NED:'🇳🇱',GER:'🇩🇪',SWE:'🇸🇪',NOR:'🇳🇴',FRA:'🇫🇷',ESP:'🇪🇸',ITA:'🇮🇹',SCO:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',DEN:'🇩🇰',NGA:'🇳🇬',BRA:'🇧🇷',CAN:'🇨🇦',OTHER:'🌍'};
+const POS_CAT={GK:'GK',CB:'DF',RB:'DF',LB:'DF',RWB:'DF',LWB:'DF',CDM:'MF',CM:'MF',CAM:'MF',RM:'MF',LM:'MF',RW:'FW',LW:'FW',SS:'FW',ST:'FW'};
+const POS_ORDER=['GK','CB','RB','LB','RWB','LWB','CDM','CM','CAM','RM','LM','RW','LW','SS','ST'];
+const CAT_LABEL={GK:'Goalkeepers',DF:'Defenders',MF:'Midfielders',FW:'Forwards'};
+const IDEAL={GK:2,DF:6,MF:5,FW:4};
+
+const leagues={
+  WSL:{flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',label:'WSL',teams:{
+    'Arsenal W':{players:[
+      {id:1,fn:'Alessia',ln:'Russo',nat:'ENG',pos:'ST',age:25,mv:'€3.5m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:2,fn:'Beth',ln:'Mead',nat:'ENG',pos:'RW',age:29,mv:'€1.5m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:3,fn:'Leah',ln:'Williamson',nat:'ENG',pos:'CB',age:27,mv:'€2m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:4,fn:'Caitlin',ln:'Foord',nat:'AUS',pos:'RW',age:30,mv:'€800k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:5,fn:'Frida',ln:'Maanum',nat:'NOR',pos:'CAM',age:25,mv:'€1.2m',contract:'2027-06',inj:'Returned from cardiac issue 2025',url:'',notes:''},
+      {id:6,fn:'Stina',ln:'Blackstenius',nat:'SWE',pos:'ST',age:28,mv:'€1m',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:7,fn:'Lina',ln:'Hurtig',nat:'SWE',pos:'LW',age:26,mv:'€900k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Aston Villa W':{players:[
+      {id:8,fn:'Alisha',ln:'Lehmann',nat:'OTHER',pos:'RW',age:25,mv:'€600k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:9,fn:'Anna',ln:'Patten',nat:'ENG',pos:'CB',age:25,mv:'€300k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Brighton & Hove Albion W':{players:[
+      {id:10,fn:'Elisabeth',ln:'Terland',nat:'NOR',pos:'ST',age:22,mv:'€700k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Chelsea W':{players:[
+      {id:11,fn:'Sam',ln:'Kerr',nat:'AUS',pos:'ST',age:31,mv:'€2.5m',contract:'2026-06',inj:'ACL – returned Jan 2025',url:'',notes:''},
+      {id:12,fn:'Sjoeke',ln:'Nüsken',nat:'GER',pos:'CM',age:23,mv:'€2m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:13,fn:'Niamh',ln:'Charles',nat:'ENG',pos:'RB',age:24,mv:'€1.2m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:14,fn:'Mayra',ln:'Ramírez',nat:'OTHER',pos:'LW',age:24,mv:'€1.8m',contract:'2027-06',inj:'',url:'',notes:''},
+    ]},
+    'Everton W':{players:[]},
+    'Leicester City W':{players:[]},
+    'Liverpool W':{players:[
+      {id:15,fn:'Gemma',ln:'Bonner',nat:'OTHER',pos:'CB',age:32,mv:'€150k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'London City Lionesses':{players:[]},
+    'Manchester City W':{players:[
+      {id:16,fn:'Khadija',ln:'Shaw',nat:'OTHER',pos:'ST',age:27,mv:'€3m',contract:'2027-06',inj:'',url:'',notes:'WSL top scorer'},
+      {id:17,fn:'Lauren',ln:'Hemp',nat:'ENG',pos:'LW',age:24,mv:'€3.5m',contract:'2027-06',inj:'',url:'',notes:''},
+      {id:18,fn:'Yui',ln:'Hasegawa',nat:'JPN',pos:'CM',age:27,mv:'€600k',contract:'2026-06',inj:'',url:'',notes:'Asian – contract watch 2026'},
+      {id:19,fn:'Mary',ln:'Fowler',nat:'AUS',pos:'RW',age:22,mv:'€2.5m',contract:'2028-06',inj:'',url:'',notes:''},
+      {id:20,fn:'Hayley',ln:'Raso',nat:'AUS',pos:'RW',age:29,mv:'€700k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:21,fn:'Vivianne',ln:'Miedema',nat:'NED',pos:'ST',age:28,mv:'€4m',contract:'2027-06',inj:'',url:'',notes:''},
+    ]},
+    'Manchester United W':{players:[
+      {id:22,fn:'Maya',ln:'Le Tissier',nat:'ENG',pos:'CB',age:22,mv:'€1.5m',contract:'2027-06',inj:'',url:'',notes:'PFA WSL Team of Year 2024-25'},
+      {id:23,fn:'Lucia',ln:'Garcia',nat:'ESP',pos:'RW',age:27,mv:'€500k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Tottenham Hotspur W':{players:[
+      {id:24,fn:'Drew',ln:'Spence',nat:'ENG',pos:'RW',age:27,mv:'€600k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:25,fn:'Kit',ln:'Graham',nat:'ENG',pos:'ST',age:26,mv:'€300k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:26,fn:'Ellie',ln:'Brasil',nat:'OTHER',pos:'GK',age:28,mv:'€200k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'West Ham United W':{players:[]},
+  }},
+  WSL2:{flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',label:'WSL2',teams:{
+    'Birmingham City W':{players:[]},
+    'Bristol City W':{players:[]},
+    'Charlton Athletic W':{players:[]},
+    'Crystal Palace W':{players:[
+      {id:30,fn:'Sophie',ln:'Howard',nat:'ENG',pos:'CB',age:27,mv:'€120k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Durham W':{players:[]},
+    'Ipswich Town W':{players:[]},
+    'Newcastle United W':{players:[]},
+    'Nottingham Forest W':{players:[]},
+    'Portsmouth W':{players:[]},
+    'Sheffield United W':{players:[
+      {id:31,fn:'Yuka',ln:'Momiki',nat:'JPN',pos:'CAM',age:26,mv:'€200k',contract:'2026-06',inj:'',url:'',notes:'Asian – contract watch'},
+    ]},
+    'Southampton FC W':{players:[]},
+    'Sunderland AFC W':{players:[
+      {id:32,fn:'Hina',ln:'Sugita',nat:'JPN',pos:'CB',age:25,mv:'',contract:'',inj:'',url:'',notes:'Asian – contract unknown'},
+    ]},
+  }},
+  'Liga F':{flag:'🇪🇸',label:'Liga F',teams:{
+    'FC Barcelona W':{players:[
+      {id:40,fn:'Aitana',ln:'Bonmatí',nat:'ESP',pos:'CAM',age:26,mv:'€8m',contract:'2027-06',inj:'',url:'',notes:'Ballon d\'Or 2023 & 2024'},
+      {id:41,fn:'Alexia',ln:'Putellas',nat:'ESP',pos:'CAM',age:31,mv:'€4m',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:42,fn:'Caroline',ln:'Graham Hansen',nat:'NOR',pos:'RW',age:29,mv:'€3m',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:43,fn:'Asisat',ln:'Oshoala',nat:'NGA',pos:'ST',age:30,mv:'€1.5m',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Real Madrid W':{players:[
+      {id:44,fn:'Hinata',ln:'Miyazawa',nat:'JPN',pos:'LW',age:24,mv:'€500k',contract:'2026-06',inj:'',url:'',notes:'Asian – contract watch 2026'},
+      {id:45,fn:'Athenea',ln:'del Castillo',nat:'ESP',pos:'RW',age:24,mv:'€3m',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:46,fn:'Linda',ln:'Caicedo',nat:'OTHER',pos:'ST',age:22,mv:'€2.5m',contract:'2027-06',inj:'',url:'',notes:''},
+    ]},
+    'Atlético de Madrid W':{players:[
+      {id:47,fn:'Mana',ln:'Iwabuchi',nat:'JPN',pos:'CAM',age:30,mv:'€400k',contract:'2026-06',inj:'',url:'',notes:'Asian – contract watch'},
+      {id:48,fn:'Deyna',ln:'Castellanos',nat:'OTHER',pos:'ST',age:24,mv:'€2m',contract:'2027-06',inj:'',url:'',notes:''},
+    ]},
+    'Real Sociedad W':{players:[]},
+    'Athletic Club W':{players:[]},
+    'Real Betis W':{players:[]},
+    'Sevilla FC W':{players:[]},
+    'Valencia CF W':{players:[]},
+    'Levante UD W':{players:[]},
+    'Madrid CFF':{players:[]},
+    'Deportivo Abanca W':{players:[]},
+    'Alhama CF ElPozo':{players:[]},
+    'Granada CF W':{players:[]},
+    'DUX Logroño W':{players:[]},
+    'FC Badalona Femení':{players:[]},
+    'Costa Adeje Tenerife':{players:[]},
+  }},
+  'Serie A W':{flag:'🇮🇹',label:'Serie A W',teams:{
+    'Juventus W':{players:[
+      {id:60,fn:'Barbara',ln:'Bonansea',nat:'ITA',pos:'LW',age:31,mv:'€300k',contract:'2026-06',inj:'',url:'',notes:''},
+      {id:61,fn:'Valentina',ln:'Cernoia',nat:'ITA',pos:'RM',age:33,mv:'€150k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'AS Roma W':{players:[
+      {id:62,fn:'Rikako',ln:'Kobayashi',nat:'JPN',pos:'CM',age:24,mv:'',contract:'',inj:'',url:'',notes:'Asian – contract unknown'},
+      {id:63,fn:'Alayah',ln:'Pilgrim',nat:'OTHER',pos:'ST',age:22,mv:'€600k',contract:'2027-06',inj:'',url:'',notes:''},
+    ]},
+    'AC Milan W':{players:[
+      {id:64,fn:'Yui',ln:'Narumoto',nat:'JPN',pos:'LB',age:25,mv:'€200k',contract:'2026-06',inj:'',url:'',notes:'Asian – contract watch'},
+      {id:65,fn:'Laura',ln:'Giuliani',nat:'ITA',pos:'GK',age:31,mv:'€300k',contract:'2026-06',inj:'',url:'',notes:''},
+    ]},
+    'Inter Milan W':{players:[]},
+    'Fiorentina W':{players:[]},
+    'SS Lazio W':{players:[]},
+    'FC Como W':{players:[]},
+    'Napoli Femminile':{players:[]},
+    'Parma W':{players:[]},
+    'Sassuolo W':{players:[]},
+    'USD Genoa W':{players:[]},
+    'Ternana W':{players:[]},
+  }},
+  Damallsvenskan:{flag:'🇸🇪',label:'Damallsvenskan',teams:{
+    'BK Häcken FF':{players:[
+      {id:70,fn:'Anna',ln:'Anvegård',nat:'SWE',pos:'ST',age:25,mv:'€600k',contract:'2026-12',inj:'',url:'',notes:'2025 Champions'},
+    ]},
+    'Hammarby IF FF':{players:[
+      {id:71,fn:'Honoka',ln:'Hayashi',nat:'JPN',pos:'LW',age:24,mv:'€250k',contract:'2026-12',inj:'',url:'',notes:'Asian – end of season'},
+    ]},
+    'Malmö FF W':{players:[]},
+    'Djurgårdens IF W':{players:[]},
+    'IFK Norrköping W':{players:[]},
+    'Kristianstads DFF':{players:[]},
+    'Vittsjö GIK':{players:[]},
+    'AIK FF':{players:[]},
+    'Piteå IF DFF':{players:[]},
+    'Växjö DFF':{players:[]},
+    'FC Rosengård':{players:[]},
+    'IF Brommapojkarna W':{players:[]},
+    'KIF Örebro DFF':{players:[]},
+    'Trelleborg FF W':{players:[]},
+  }},
+  SWPL:{flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',label:'SWPL',teams:{
+    'Hibernian W':{players:[]},
+    'Glasgow City W':{players:[]},
+    'Rangers FC W':{players:[
+      {id:80,fn:'Yeon-ji',ln:'Park',nat:'KOR',pos:'ST',age:25,mv:'€150k',contract:'2026-06',inj:'',url:'',notes:'Korean – contract watch'},
+    ]},
+    'Celtic FC W':{players:[
+      {id:81,fn:'Hana',ln:'Takahashi',nat:'JPN',pos:'RB',age:25,mv:'',contract:'',inj:'',url:'',notes:'Contract unknown'},
+    ]},
+    'Hearts W':{players:[
+      {id:82,fn:'Na-rae',ln:'Kim',nat:'KOR',pos:'CM',age:24,mv:'',contract:'',inj:'',url:'',notes:'Contract unknown'},
+    ]},
+    'Motherwell W':{players:[]},
+    'Aberdeen FC W':{players:[]},
+    'Montrose FC W':{players:[]},
+    'Partick Thistle W':{players:[]},
+    'Hamilton Academical W':{players:[]},
+  }},
+};
+
+let nextId=500,activeTeam=null,activeLeague=null,selectedId=null,currentView='squad',teamSearch='';
+
+function contractStatus(c){
+  if(!c)return'unknown';
+  const now=new Date(),end=new Date(c+'-01');
+  const m=(end.getFullYear()-now.getFullYear())*12+(end.getMonth()-now.getMonth());
+  if(m<=0)return'expired';if(m<=6)return'urgent';if(m<=12)return'soon';return'ok';
+}
+function contractLabel(c){
+  if(!c)return'Unknown';
+  return new Date(c+'-01').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+}
+function isAsian(n){return ASIAN.includes(n)}
+function flag(n){return FLAGS[n]||'🌍'}
+function inits(f,l){return(f[0]||'')+(l[0]||'')}
+function posCat(p){return POS_CAT[p]||'MF'}
+function mvClass(mv){
+  if(!mv)return'low';
+  const n=parseFloat(mv.replace(/[^0-9.]/g,''))*(mv.includes('m')?1000:1);
+  if(n>=1000)return'high';if(n>=300)return'mid';return'low';
+}
+function teamUrgency(tObj){
+  const ps=tObj.players;
+  if(!ps.length)return'empty';
+  const sts=ps.map(p=>contractStatus(p.contract));
+  if(sts.includes('urgent')||sts.includes('expired'))return'urgent';
+  if(sts.includes('soon'))return'soon';return'ok';
+}
+
+function renderLeft(){
+  const q=teamSearch.toLowerCase();
+  let html='';
+  for(const [lg,ldata] of Object.entries(leagues)){
+    const entries=Object.entries(ldata.teams).filter(([n])=>!q||n.toLowerCase().includes(q)||ldata.label.toLowerCase().includes(q));
+    if(!entries.length)continue;
+    html+=`<div class="league-block" id="lb-${lg}">
+      <div class="league-hdr" onclick="toggleLeague('${lg}')">
+        <span>${ldata.flag} ${ldata.label}</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <span style="font-size:9px">${Object.keys(ldata.teams).length} teams</span>
+          <span class="league-arrow">▾</span>
+        </div>
+      </div>
+      <div class="team-list-inner">`;
+    for(const [tname,tObj] of entries){
+      const urg=teamUrgency(tObj),on=(tname===activeTeam&&lg===activeLeague)?'on':'';
+      html+=`<div class="team-item ${on}" onclick="selectTeam('${lg}','${tname.replace(/'/g,"\\'")}')">
+        <span class="team-badge ${urg}"></span>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tname}</span>
+        <span class="team-cnt">${tObj.players.length}</span>
+      </div>`;
+    }
+    html+='</div></div>';
+  }
+  document.getElementById('team-list').innerHTML=html||'<div style="padding:16px;color:var(--txt3);font-size:11px;text-align:center">No teams found</div>';
+}
+
+function toggleLeague(lg){document.getElementById('lb-'+lg)?.classList.toggle('collapsed')}
+
+function computeGaps(players){
+  const cats={GK:[],DF:[],MF:[],FW:[]};
+  for(const p of players){cats[posCat(p.pos)].push(p);}
+  return Object.entries(cats).map(([cat,ps])=>{
+    const exp=ps.filter(p=>{const s=contractStatus(p.contract);return s==='urgent'||s==='expired'||s==='soon'});
+    const inj=ps.filter(p=>p.inj&&p.inj.trim());
+    const net=ps.length-exp.length-inj.length;
+    return{cat,total:ps.length,exp:exp.length,inj:inj.length,net,gap:Math.max(0,IDEAL[cat]-net)};
+  });
+}
+
+function renderTeam(){
+  if(!activeTeam||!activeLeague)return;
+  const ldata=leagues[activeLeague],tObj=ldata.teams[activeTeam],players=tObj.players;
+  document.getElementById('empty-state').style.display='none';
+  const content=document.getElementById('team-content');content.style.display='block';
+
+  const urgent=players.filter(p=>{const s=contractStatus(p.contract);return s==='urgent'||s==='expired'});
+  const soon=players.filter(p=>contractStatus(p.contract)==='soon');
+  const unknown=players.filter(p=>contractStatus(p.contract)==='unknown');
+  const injured=players.filter(p=>p.inj&&p.inj.trim());
+  const asian=players.filter(p=>isAsian(p.nat));
+
+  const stats=`
+    <div class="s-pill"><span class="s-pill-num">${players.length}</span><span style="color:var(--txt3)">Players</span></div>
+    <div class="s-pill red"><span class="s-pill-num">${urgent.length}</span><span>≤6mo expiring</span></div>
+    <div class="s-pill amb"><span class="s-pill-num">${soon.length}</span><span>6-12mo expiring</span></div>
+    <div class="s-pill"><span class="s-pill-num">${unknown.length}</span><span>Unknown</span></div>
+    ${injured.length?`<div class="s-pill red"><span class="s-pill-num">${injured.length}</span><span>Injured</span></div>`:''}
+    ${asian.length?`<div class="s-pill acc"><span class="s-pill-num">${asian.length}</span><span>Asian players</span></div>`:''}`;
+
+  const gaps=computeGaps(players);
+  let gapHtml='';
+  for(const g of gaps){
+    let cls='',lbl='';
+    if(g.gap>=2){cls='gap-hot';lbl=`⚠ ${g.gap} spots at risk`}
+    else if(g.gap===1||g.exp>0){cls='gap-watch';lbl=g.exp>0?`${g.exp} expiring`:'1 watch'}
+    else if(g.total>0){cls='gap-ok';lbl='Stable'}
+    gapHtml+=`<div class="gap-card ${cls}">
+      <div class="gap-pos">${CAT_LABEL[g.cat]}</div>
+      <div class="gap-nums">${g.total}</div>
+      <div class="gap-sub">${g.exp} expiring · ${g.inj} injured</div>
+      <div class="gap-label">${lbl||'No data'}</div>
+    </div>`;
+  }
+
+  const grouped={GK:[],DF:[],MF:[],FW:[]};
+  for(const p of players) grouped[posCat(p.pos)].push(p);
+  let squadHtml='';
+  for(const cat of ['GK','DF','MF','FW']){
+    const ps=[...grouped[cat]].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos));
+    if(!ps.length)continue;
+    const rows=ps.map(p=>{
+      const st=contractStatus(p.contract),opp=(st==='urgent'||st==='soon')&&isAsian(p.nat),sel=selectedId===p.id?'selected':'';
+      return`<div class="player-row ${sel}" onclick="selectPlayer(${p.id})">
+        <div class="p-avatar">${inits(p.fn,p.ln)}</div>
+        <div class="p-info">
+          <div class="p-name">${p.fn} ${p.ln}${opp?' <span class="opp-star">★</span>':''}</div>
+          <div class="p-detail">${p.age?p.age+' yrs':''}</div>
+        </div>
+        <div class="p-nat">${flag(p.nat)} ${p.nat}</div>
+        <span class="pos-tag ${p.pos}">${p.pos}</span>
+        <span class="mv-tag ${mvClass(p.mv)}">${p.mv||'–'}</span>
+        <span class="contract-tag ${st}">${contractLabel(p.contract)}</span>
+        ${p.inj?`<span class="inj-tag" title="${p.inj}">⚡ INJ</span>`:''}
+      </div>`;
+    }).join('');
+    squadHtml+=`<div class="squad-group">
+      <div class="squad-group-hdr">
+        <div class="pos-dot ${cat}"></div>
+        <div class="squad-group-title">${CAT_LABEL[cat]}</div>
+        <div class="squad-group-cnt">${ps.length} players</div>
+      </div>${rows}
+    </div>`;
+  }
+  if(!players.length) squadHtml=`<div class="empty-squad">No players added yet for this team.<br><br>Go to <strong>Soccer Donna</strong> or <strong>Transfermarkt</strong>, find this team's squad,<br>then click <strong>"+ Add Player"</strong> to add each player's details.</div>`;
+
+  content.innerHTML=`
+    <div class="team-hdr">
+      <div>
+        <div class="team-title">${activeTeam}</div>
+        <div class="team-meta">
+          <span class="meta-chip">${ldata.flag} ${ldata.label}</span>
+          <span class="meta-chip">${players.length} players tracked</span>
+          <span class="meta-chip" style="color:var(--amb)">2025-26</span>
+        </div>
+      </div>
+      <button class="act-btn accent" onclick="openAddModal('${activeLeague}','${activeTeam.replace(/'/g,"\\'")}')">+ Add Player</button>
+    </div>
+    <div class="stat-row">${stats}</div>
+    ${players.length?`<div class="gap-section"><div class="section-title">Position gap analysis — where are the openings?</div><div class="gap-grid">${gapHtml}</div></div>`:''}
+    <div class="squad-section">${squadHtml}</div>`;
+}
+
+function selectTeam(lg,team){
+  activeLeague=lg;activeTeam=team;selectedId=null;currentView='squad';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tab')[0].classList.add('on');
+  renderLeft();renderTeam();closeRight();
+}
+
+function findPlayer(id){
+  for(const ldata of Object.values(leagues))
+    for(const tObj of Object.values(ldata.teams)){const p=tObj.players.find(x=>x.id===id);if(p)return p;}
+  return null;
+}
+
+function selectPlayer(id){
+  selectedId=id;renderTeam();
+  const p=findPlayer(id);if(!p)return;
+  const st=contractStatus(p.contract);
+  const stL={urgent:'⚠ Expiring ≤6mo',soon:'⏳ Within 1yr',ok:'✓ Secure >12mo',expired:'🚨 EXPIRED',unknown:'Unknown'}[st];
+  const opp=(st==='urgent'||st==='soon')&&isAsian(p.nat);
+  document.getElementById('rp-name').textContent=p.fn+' '+p.ln;
+  document.getElementById('rp-body').innerHTML=`
+    <div class="r-sec">
+      <div class="r-sec-title">Player Info</div>
+      <div class="r-row"><span class="r-key">Club</span><span class="r-val">${activeTeam}</span></div>
+      <div class="r-row"><span class="r-key">League</span><span class="r-val">${activeLeague}</span></div>
+      <div class="r-row"><span class="r-key">Nationality</span><span class="r-val">${flag(p.nat)} ${p.nat}</span></div>
+      <div class="r-row"><span class="r-key">Position</span><span class="r-val"><span class="pos-tag ${p.pos}">${p.pos}</span></span></div>
+      <div class="r-row"><span class="r-key">Age</span><span class="r-val">${p.age||'–'}</span></div>
+      <div class="r-row"><span class="r-key">Market Value</span><span class="r-val" style="color:var(--grn)">${p.mv||'Unknown'}</span></div>
+      <div class="r-row"><span class="r-key">Contract End</span><span class="r-val">${contractLabel(p.contract)}</span></div>
+      <div class="r-row"><span class="r-key">Status</span><span class="r-val">${stL}</span></div>
+      ${p.inj?`<div class="r-row"><span class="r-key">Injury</span><span class="r-val" style="color:var(--red);font-size:10px">${p.inj}</span></div>`:''}
+      ${opp?`<div class="r-row"><span class="r-key">Opportunity</span><span class="r-val" style="color:var(--acc2)">★ Asian target</span></div>`:''}
+    </div>
+    ${p.url?`<a class="scouting-link" href="${p.url}" target="_blank">View on Soccer Donna ↗</a>`:''}
+    <div class="r-sec" style="margin-top:12px">
+      <div class="r-sec-title">Agency Notes</div>
+      <textarea class="notes-box" id="note-box" placeholder="Scouting notes, contact strategy...">${p.notes||''}</textarea>
+      <button class="save-note-btn" onclick="saveNote(${id})">Save Notes</button>
+    </div>`;
+  document.getElementById('right-panel').classList.add('on');
+}
+
+function closeRight(){document.getElementById('right-panel').classList.remove('on');selectedId=null;}
+
+function saveNote(id){
+  const val=document.getElementById('note-box').value;
+  const p=findPlayer(id);if(p)p.notes=val;
+  const btn=document.querySelector('.save-note-btn');
+  if(btn){btn.textContent='✓ Saved';setTimeout(()=>btn.textContent='Save Notes',1500);}
+}
+
+function renderGapView(){
+  document.getElementById('empty-state').style.display='none';
+  const content=document.getElementById('team-content');content.style.display='block';
+  let html=`<div style="padding:14px 18px;border-bottom:1px solid var(--b1);background:var(--s1)">
+    <div style="font-family:var(--font-d);font-weight:700;font-size:17px">Gap Analysis — All Leagues</div>
+    <div style="font-size:11px;color:var(--txt3);margin-top:3px">Teams with expiring contracts or injuries. Click any row to view full squad.</div>
+  </div>`;
+  for(const [lg,ldata] of Object.entries(leagues)){
+    let rows='';
+    for(const [team,tObj] of Object.entries(ldata.teams)){
+      const ps=tObj.players;if(!ps.length)continue;
+      const urg=ps.filter(p=>{const s=contractStatus(p.contract);return s==='urgent'||s==='expired'});
+      const soon=ps.filter(p=>contractStatus(p.contract)==='soon');
+      const inj=ps.filter(p=>p.inj&&p.inj.trim());
+      const asianOpp=ps.filter(p=>isAsian(p.nat)&&(contractStatus(p.contract)==='urgent'||contractStatus(p.contract)==='soon'));
+      if(!urg.length&&!soon.length&&!inj.length)continue;
+      const preview=[...urg,...soon].slice(0,3).map(p=>`<span style="font-size:10px;color:var(--txt3)">${flag(p.nat)} ${p.fn[0]}. ${p.ln} <span class="pos-tag ${p.pos}" style="font-size:8px">${p.pos}</span></span>`).join('  ');
+      rows+=`<div style="padding:9px 18px;border-bottom:1px solid var(--b1);cursor:pointer;transition:background .12s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''" onclick="selectTeam('${lg}','${team.replace(/'/g,"\\'")}')">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span style="font-weight:500;font-size:12px">${team}</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${urg.length?`<span class="contract-tag urgent">${urg.length} exp ≤6mo</span>`:''}
+            ${soon.length?`<span class="contract-tag soon">${soon.length} exp 6-12mo</span>`:''}
+            ${inj.length?`<span class="inj-tag">${inj.length} inj</span>`:''}
+            ${asianOpp.length?`<span style="color:var(--acc2);font-size:10px">★ ${asianOpp.length} Asian</span>`:''}
+          </div>
+        </div>
+        ${preview?`<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">${preview}</div>`:''}
+      </div>`;
+    }
+    if(rows)html+=`<div><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3);padding:9px 18px 5px;border-bottom:1px solid var(--b1)">${ldata.flag} ${ldata.label}</div>${rows}</div>`;
+  }
+  content.innerHTML=html;
+}
+
+function renderAsianView(){
+  document.getElementById('empty-state').style.display='none';
+  const content=document.getElementById('team-content');content.style.display='block';
+  const all=[];
+  for(const [lg,ldata] of Object.entries(leagues))
+    for(const [team,tObj] of Object.entries(ldata.teams))
+      tObj.players.filter(p=>isAsian(p.nat)).forEach(p=>all.push({...p,league:lg,lf:ldata.flag,team}));
+  all.sort((a,b)=>{const o={expired:0,urgent:1,soon:2,ok:3,unknown:4};return o[contractStatus(a.contract)]-o[contractStatus(b.contract)];});
+  const rows=all.map(p=>{
+    const st=contractStatus(p.contract);
+    return`<div class="player-row" onclick="selectTeam('${p.league}','${p.team.replace(/'/g,"\\'")}');setTimeout(()=>selectPlayer(${p.id}),80)">
+      <div class="p-avatar">${inits(p.fn,p.ln)}</div>
+      <div class="p-info"><div class="p-name">${p.fn} ${p.ln}</div><div class="p-detail">${p.lf} ${p.team}</div></div>
+      <div class="p-nat">${flag(p.nat)} ${p.nat}</div>
+      <span class="pos-tag ${p.pos}">${p.pos}</span>
+      <span class="mv-tag ${mvClass(p.mv)}">${p.mv||'–'}</span>
+      <span class="contract-tag ${st}">${contractLabel(p.contract)}</span>
+      ${p.inj?`<span class="inj-tag">⚡</span>`:''}
+      ${(st==='urgent'||st==='soon')?'<span class="opp-star">★</span>':''}
+    </div>`;
+  }).join('');
+  content.innerHTML=`<div style="padding:14px 18px;border-bottom:1px solid var(--b1);background:var(--s1)">
+    <div style="font-family:var(--font-d);font-weight:700;font-size:17px">Asian Player Pipeline</div>
+    <div style="font-size:11px;color:var(--txt3);margin-top:3px">${all.length} Asian players tracked · ★ = contract opportunity</div>
+  </div>${all.length?`<div style="padding:12px 18px">${rows}</div>`:`<div style="padding:40px;text-align:center;color:var(--txt3)">No Asian players added yet.</div>`}`;
+}
+
+function switchView(v,el){
+  currentView=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  if(v==='squad'){if(activeTeam)renderTeam();else{document.getElementById('empty-state').style.display='flex';document.getElementById('team-content').style.display='none';}closeRight();}
+  else if(v==='gaps'){renderGapView();closeRight();}
+  else if(v==='asian'){renderAsianView();closeRight();}
+}
+
+function searchTeams(v){teamSearch=v;renderLeft();}
+
+function openAddModal(lg,team){
+  if(lg)document.getElementById('af-league').value=lg;
+  updateTeamSelect(team);
+  document.getElementById('add-modal').classList.add('on');
+}
+function closeAddModal(){document.getElementById('add-modal').classList.remove('on');}
+function updateTeamSelect(pre){
+  const lg=document.getElementById('af-league').value;
+  const sel=document.getElementById('af-club');
+  sel.innerHTML=Object.keys(leagues[lg]?.teams||{}).map(t=>`<option value="${t}" ${t===pre?'selected':''}>${t}</option>`).join('');
+}
+function savePlayer(){
+  const fn=document.getElementById('af-fn').value.trim(),ln=document.getElementById('af-ln').value.trim();
+  if(!fn||!ln){alert('Player name required.');return;}
+  const lg=document.getElementById('af-league').value,team=document.getElementById('af-club').value;
+  if(!leagues[lg]?.teams[team]){alert('Team not found.');return;}
+  leagues[lg].teams[team].players.push({
+    id:nextId++,fn,ln,
+    nat:document.getElementById('af-nat').value,
+    pos:document.getElementById('af-pos').value,
+    age:parseInt(document.getElementById('af-age').value)||null,
+    mv:document.getElementById('af-mv').value.trim(),
+    contract:document.getElementById('af-contract').value,
+    inj:document.getElementById('af-inj').value.trim(),
+    url:document.getElementById('af-url').value.trim(),
+    notes:document.getElementById('af-notes').value.trim(),
+  });
+  closeAddModal();
+  ['af-fn','af-ln','af-age','af-mv','af-contract','af-inj','af-url','af-notes'].forEach(id=>document.getElementById(id).value='');
+  if(currentView==='squad'&&activeTeam===team&&activeLeague===lg)renderTeam();
+  renderLeft();
+}
+
+function openAddTeamModal(){document.getElementById('add-team-modal').classList.add('on');}
+function closeTeamModal(){document.getElementById('add-team-modal').classList.remove('on');}
+function saveTeam(){
+  const lg=document.getElementById('nt-league').value,name=document.getElementById('nt-name').value.trim();
+  if(!name)return;
+  if(!leagues[lg].teams[name])leagues[lg].teams[name]={players:[]};
+  document.getElementById('nt-name').value='';
+  closeTeamModal();renderLeft();
+}
+
+document.getElementById('add-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeAddModal();});
+document.getElementById('add-team-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeTeamModal();});
+
+updateTeamSelect();renderLeft();
+</script>
+</body>
+</html>
